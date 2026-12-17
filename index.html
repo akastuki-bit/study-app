@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>自動スケジュール勉強管理アプリ</title>
+    <!-- スマホアプリ化（PWA / ホーム画面追加）用設定 -->
+    <meta name="application-name" content="マイペース勉強">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="マイペース勉強">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#5C7A67">
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%235C7A67'/%3E%3Cpath d='M56 62c0-6 5-11 11-11h26c6 0 11 5 11 11v76c-4-4-9-6-15-6H67c-6 0-11 5-11 11V62zm80 0c0-6-5-11-11-11h-21v87c4-4 9-6 15-6h6c6 0 11 5 11 11V62z' fill='%23F9F8F4'/%3E%3Ccircle cx='138' cy='138' r='26' fill='%23E2EBE5'/%3E%3Cpath d='M127 138l8 8 15-16' fill='none' stroke='%23394D40' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%235C7A67'/%3E%3Cpath d='M56 62c0-6 5-11 11-11h26c6 0 11 5 11 11v76c-4-4-9-6-15-6H67c-6 0-11 5-11 11V62zm80 0c0-6-5-11-11-11h-21v87c4-4 9-6 15-6h6c6 0 11 5 11 11V62z' fill='%23F9F8F4'/%3E%3Ccircle cx='138' cy='138' r='26' fill='%23E2EBE5'/%3E%3Cpath d='M127 138l8 8 15-16' fill='none' stroke='%23394D40' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#F9F8F4',
+                        surface: '#FFFFFF',
+                        'ink-primary': '#2F3631',
+                        'ink-secondary': '#5B645E',
+                        'ink-muted': '#8E9791',
+                        sage: {
+                            50: '#F2F6F3',
+                            100: '#E2EBE5',
+                            200: '#C5D6CB',
+                            500: '#5C7A67',
+                            600: '#4A6353',
+                            700: '#394D40'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Meiryo', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F9F8F4;
+            color: #2F3631;
+            -webkit-font-smoothing: antialiased;
+            padding-bottom: 48px;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-enter {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+        @keyframes toastSlide {
+            0% { opacity: 0; transform: translate(-50%, 14px); }
+            100% { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-enter {
+            animation: toastSlide 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="font-sans min-h-screen">
+
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-stone-200/60">
+        <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div>
+                <h1 class="text-lg font-bold text-ink-primary tracking-tight">マイペース勉強計画</h1>
+                <p id="header-date" class="text-xs text-ink-muted mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="openNotifyModal()" id="notify-header-btn" class="inline-flex items-center gap-1 bg-cream hover:bg-sage-50 text-ink-secondary border border-stone-200/80 text-xs font-bold px-2.5 py-2 rounded-2xl transition-colors" aria-label="通知設定">
+                    <span id="notify-header-icon">🔔</span>
+                    <span class="hidden sm:inline">通知</span>
+                </button>
+                <button type="button" onclick="openPaceModal()" class="inline-flex items-center gap-1 bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200/80 text-xs font-bold px-3 py-2 rounded-2xl transition-colors">
+                    曜日ペース
+                </button>
+                <button type="button" onclick="openAddModal()" class="inline-flex items-center gap-1 bg-sage-500 hover:bg-sage-600 text-white text-xs font-bold px-3.5 py-2 rounded-2xl shadow-sm transition-colors">
+                    <span>＋</span> 教材を追加
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-xl mx-auto px-4 py-5 space-y-5">
+
+        <!-- 今日のノルマまとめカード -->
+        <section class="bg-surface rounded-3xl p-5 shadow-[0_4px_20px_rgba(47,54,49,0.03)] border border-stone-200/50">
+            <div class="flex items-center justify-between mb-2">
+                <div>
+                    <h2 class="text-base font-bold text-ink-primary">今日のノルマ</h2>
+                    <p class="text-[11px] text-ink-muted mt-0.5">期限から逆算した、今日やる分の自動リストです</p>
+                </div>
+                <span id="today-summary-badge" class="text-xs font-bold text-sage-700 bg-sage-100 px-2.5 py-1 rounded-full">0件</span>
+            </div>
+            <div id="today-quota-list" class="mt-4 space-y-2.5"></div>
+        </section>
+
+        <!-- 登録中の課題・テキスト一覧 -->
+        <section class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-sm font-bold text-ink-primary">登録中の課題・テキスト</h2>
+                <span id="total-materials-count" class="text-xs text-ink-muted">0冊</span>
+            </div>
+            <div id="materials-list" class="space-y-3.5"></div>
+        </section>
+
+    </main>
+
+    <!-- 教材・課題 追加モーダル -->
+    <div id="add-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink-primary/35 backdrop-blur-[2px] p-0 sm:p-4">
+        <div class="w-full sm:max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-stone-200/70 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-ink-primary">課題・テキストを追加</h3>
+                <button type="button" onclick="closeAddModal()" class="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-stone-100 rounded-xl" aria-label="閉じる">✕</button>
+            </div>
+            <form id="add-material-form" class="space-y-3.5">
+                <div>
+                    <label for="mat-title" class="block text-xs font-medium text-ink-secondary mb-1">教材・課題の名前</label>
+                    <input type="text" id="mat-title" required autocomplete="off" placeholder="例：英語ワーク、数学の課題プリント" class="w-full bg-cream focus:bg-white text-sm px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-sage-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="col-span-2">
+                        <label for="mat-total" class="block text-xs font-medium text-ink-secondary mb-1">全体の量</label>
+                        <input type="number" id="mat-total" required min="1" value="30" class="w-full bg-cream focus:bg-white text-sm px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-sage-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="mat-unit" class="block text-xs font-medium text-ink-secondary mb-1">単位</label>
+                        <select id="mat-unit" class="w-full bg-cream focus:bg-white text-sm px-2.5 py-2.5 rounded-xl border border-stone-200 focus:border-sage-500 focus:outline-none">
+                            <option value="ページ">ページ</option>
+                            <option value="問">問</option>
+                            <option value="章">章</option>
+                            <option value="枚">枚</option>
+                            <option value="回">回</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="mat-done" class="block text-xs font-medium text-ink-secondary mb-1">すでに終わった量（任意）</label>
+                    <input type="number" id="mat-done" min="0" value="0" class="w-full bg-cream focus:bg-white text-sm px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-sage-500 focus:outline-none">
+                </div>
+                <div>
+                    <label for="mat-deadline" class="block text-xs font-medium text-ink-secondary mb-1">期限（終わらせたい日）</label>
+                    <input type="date" id="mat-deadline" required class="w-full bg-cream focus:bg-white text-sm px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-sage-500 focus:outline-none">
+                </div>
+                <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-50/70 border border-amber-200/70 cursor-pointer">
+                    <input type="checkbox" id="mat-urgent" class="mt-0.5 w-4 h-4 accent-amber-500 rounded cursor-pointer">
+                    <span class="text-xs leading-relaxed text-amber-900">
+                        <strong class="block font-bold">急ぎ・優先（直前プリントなど）</strong>
+                        オンにすると、今日の分を優先して他の通常課題の今日のノルマを自動で軽くします。
+                    </span>
+                </label>
+                <!-- プレビュー表示 -->
+                <div id="add-preview" class="bg-sage-50 border border-sage-200/70 rounded-2xl p-3 text-xs text-sage-700 leading-relaxed">
+                    日付と量を入力すると、1日あたりのペースが自動で計算されます。
+                </div>
+                <button type="submit" class="w-full bg-sage-500 hover:bg-sage-600 text-white text-sm font-bold py-3 rounded-2xl shadow-sm transition-colors">
+                    自動スケジュールを作成
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 曜日ペース設定モーダル -->
+    <div id="pace-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink-primary/35 backdrop-blur-[2px] p-0 sm:p-4">
+        <div class="w-full sm:max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-stone-200/70 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-base font-bold text-ink-primary">曜日ごとのペース設定</h3>
+                <button type="button" onclick="closePaceModal()" class="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-stone-100 rounded-xl" aria-label="閉じる">✕</button>
+            </div>
+            <p class="text-xs text-ink-muted mb-4">土日は多め、部活やバイトがある曜日は少なめ（または休み）など、生活リズムに合わせて自動配分できます。</p>
+            <div id="pace-settings-list" class="space-y-2"></div>
+            <div class="flex items-center gap-2 mt-5">
+                <button type="button" onclick="resetPaceDefaults()" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-ink-secondary bg-stone-100 hover:bg-stone-200 transition-colors">初期設定に戻す</button>
+                <button type="button" onclick="closePaceModal()" class="flex-1 bg-sage-500 hover:bg-sage-600 text-white text-sm font-bold py-2.5 rounded-2xl shadow-sm transition-colors">完了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知設定モーダル -->
+    <div id="notify-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink-primary/35 backdrop-blur-[2px] p-0 sm:p-4">
+        <div class="w-full sm:max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-stone-200/70 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-base font-bold text-ink-primary">未完了課題の通知設定</h3>
+                <button type="button" onclick="closeNotifyModal()" class="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-stone-100 rounded-xl" aria-label="閉じる">✕</button>
+            </div>
+            <p class="text-xs text-ink-muted mb-4 leading-relaxed">その日にまだ終わっていない課題があるとき、夜にお知らせします。（※ブラウザ通知はページを開いている間に届きます）</p>
+            <div class="space-y-2.5">
+                <label class="flex items-center justify-between p-3.5 rounded-2xl bg-cream/70 border border-stone-200/60 cursor-pointer">
+                    <div>
+                        <p class="text-sm font-bold text-ink-primary">19:00（夜7時）</p>
+                        <p class="text-[11px] text-ink-muted mt-0.5">夕食前後のチェックに</p>
+                    </div>
+                    <input type="checkbox" id="notify-toggle-19" onchange="updateNotifySetting()" class="w-5 h-5 accent-sage-500 rounded cursor-pointer">
+                </label>
+                <label class="flex items-center justify-between p-3.5 rounded-2xl bg-cream/70 border border-stone-200/60 cursor-pointer">
+                    <div>
+                        <p class="text-sm font-bold text-ink-primary">21:00（夜9時）</p>
+                        <p class="text-[11px] text-ink-muted mt-0.5">寝る前の最終確認に</p>
+                    </div>
+                    <input type="checkbox" id="notify-toggle-21" onchange="updateNotifySetting()" class="w-5 h-5 accent-sage-500 rounded cursor-pointer">
+                </label>
+            </div>
+            <p id="notify-permission-note" class="text-[11px] text-ink-muted mt-3 bg-sage-50 border border-sage-200/60 rounded-xl p-2.5 leading-relaxed"></p>
+            <div class="flex items-center gap-2 mt-4">
+                <button type="button" onclick="sendTestReminder()" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-sage-700 bg-sage-50 hover:bg-sage-100 border border-sage-200/70 transition-colors">テスト通知</button>
+                <button type="button" onclick="closeNotifyModal()" class="flex-1 bg-sage-500 hover:bg-sage-600 text-white text-sm font-bold py-2.5 rounded-2xl shadow-sm transition-colors">完了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 未完了課題リマインダーバナー（アプリ内通知） -->
+    <div id="reminder-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md bg-amber-50 border border-amber-200 shadow-lg rounded-2xl p-3.5 toast-enter">
+        <div class="flex items-start gap-2.5">
+            <span class="text-base shrink-0">🔔</span>
+            <div class="flex-1 min-w-0">
+                <p id="reminder-banner-title" class="text-xs font-bold text-amber-900"></p>
+                <p id="reminder-banner-body" class="text-[11px] text-amber-800 mt-0.5 leading-relaxed"></p>
+            </div>
+            <button type="button" onclick="closeReminderBanner()" class="text-amber-700 hover:text-amber-900 text-xs font-bold px-1" aria-label="閉じる">✕</button>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-ink-primary text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap toast-enter"></div>
+
+    <script>
+        const STORAGE_KEY = 'mypace_study_planner_v1';
+        const PACE_STORAGE_KEY = 'mypace_study_pace_v1';
+        const NOTIFY_STORAGE_KEY = 'mypace_study_notify_v1';
+        const WEEKDAY_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
+        const DEFAULT_PACE = [1.5, 1, 1, 1, 1, 1, 1.5]; // 日〜土（土日は多め）
+        const PACE_OPTIONS = [
+            { value: 0, label: '休み' },
+            { value: 0.5, label: '少なめ' },
+            { value: 1, label: 'ふつう' },
+            { value: 1.5, label: '多め' }
+        ];
+
+        function getTodayDate() {
+            const now = new Date();
+            return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        }
+
+        // 1日あたりのノルマを自動計算（曜日ごとの重みづけ＋急ぎタスクがある日の自動調整）
+        function hasUrgentToday() {
+            return materials.some(m => m.urgent && m.done < m.total);
+        }
+
+        function calcPlan(mat) {
+            const remaining = Math.max(0, mat.total - mat.done);
+            const daysLeft = diffDaysFromToday(mat.deadline);
+            const isOverdue = daysLeft <= 0 && remaining > 0;
+            const effectiveDays = Math.max(1, daysLeft);
+
+            // 急ぎタスクが今日あり、自分は通常課題かつ期限が明日以降なら今日は自動で軽く（お休み）する
+            const deferToday = !mat.urgent && hasUrgentToday() && effectiveDays > 1 && remaining > 0;
+
+            // 今日から期限までの各日の重み（曜日ペース）を集計
+            const start = getTodayDate();
+            const dayInfos = [];
+            let totalWeight = 0;
+            for (let i = 0; i < effectiveDays; i++) {
+                const d = new Date(start);
+                d.setDate(start.getDate() + i);
+                const dow = d.getDay();
+                const baseWeight = weekdayWeights[dow] ?? 1;
+                const weight = (i === 0 && deferToday) ? 0 : baseWeight;
+                dayInfos.push({
+                    label: i === 0 ? '今日' : i === 1 ? '明日' : `${d.getMonth() + 1}/${d.getDate()}`,
+                    dowLabel: WEEKDAY_NAMES[dow],
+                    weight,
+                    deferred: (i === 0 && deferToday)
+                });
+                totalWeight += weight;
+            }
+
+            // すべて「休み」になっていた場合は均等割りにフォールバック
+            const safeTotalWeight = totalWeight > 0 ? totalWeight : effectiveDays;
+            let simRem = remaining;
+            const fullSchedule = dayInfos.map((info, idx) => {
+                if (simRem <= 0) return { ...info, amount: 0 };
+                const w = totalWeight > 0 ? info.weight : (info.deferred ? 0 : 1);
+                let amount = 0;
+                if (w > 0) {
+                    // 最後の日は残りをすべて割り当てて帳尻を合わせる
+                    const isLastActiveDay = dayInfos.slice(idx + 1).every(x => (totalWeight > 0 ? x.weight : (x.deferred ? 0 : 1)) === 0);
+                    if (isLastActiveDay) {
+                        amount = simRem;
+                    } else {
+                        amount = Math.min(simRem, Math.round((remaining * w) / safeTotalWeight));
+                        if (amount === 0 && simRem > 0 && remaining >= 1) {
+                            amount = 1;
+                        }
+                    }
+                }
+                simRem -= amount;
+                return { ...info, amount };
+            });
+
+            const perDay = fullSchedule.length > 0 ? fullSchedule[0].amount : 0;
+            const schedule = fullSchedule.slice(0, 7);
+
+            return { remaining, daysLeft, isOverdue, perDay, schedule, deferToday };
+        }
+
+        function toDateKey(d) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function diffDaysFromToday(deadlineStr) {
+            if (!deadlineStr) return 0;
+            const [y, m, d] = deadlineStr.split('-').map(Number);
+            const target = new Date(y, m - 1, d);
+            const today = getTodayDate();
+            const diffMs = target - today;
+            // 今日を含めて何日残っているか（今日が期限なら1日）
+            return Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+        }
+
+        // アプリ状態
+        let materials = [];
+        let weekdayWeights = [...DEFAULT_PACE];
+        let notifySettings = { h19: true, h21: true, lastSent: {} };
+
+        function saveNotifySettings() {
+            try { localStorage.setItem(NOTIFY_STORAGE_KEY, JSON.stringify(notifySettings)); } catch (e) {}
+        }
+
+        function loadNotifySettings() {
+            try {
+                const raw = localStorage.getItem(NOTIFY_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        notifySettings = {
+                            h19: parsed.h19 !== false,
+                            h21: parsed.h21 !== false,
+                            lastSent: parsed.lastSent || {}
+                        };
+                        return;
+                    }
+                }
+            } catch (e) {}
+            notifySettings = { h19: true, h21: true, lastSent: {} };
+        }
+
+        function getTodayUnfinishedSummary() {
+            const pending = [];
+            materials.forEach(mat => {
+                if (mat.done >= mat.total) return;
+                const plan = calcPlan(mat);
+                if (!plan.deferToday && plan.perDay > 0) {
+                    pending.push(`${mat.title}（${plan.perDay}${mat.unit}）`);
+                }
+            });
+            return pending;
+        }
+
+        function updateNotifyHeaderUI() {
+            const icon = document.getElementById('notify-header-icon');
+            if (!icon) return;
+            const enabled = notifySettings.h19 || notifySettings.h21;
+            icon.textContent = enabled ? '🔔' : '🔕';
+        }
+
+        function updateNotifyPermissionNote() {
+            const el = document.getElementById('notify-permission-note');
+            if (!el) return;
+            if (!('Notification' in window)) {
+                el.textContent = 'お使いのブラウザはデスクトップ通知に非対応のため、アプリ内バナーでお知らせします。';
+            } else if (Notification.permission === 'granted') {
+                el.textContent = 'ブラウザ通知がオンです。19:00・21:00に未完了課題があるとお知らせします。';
+            } else if (Notification.permission === 'denied') {
+                el.textContent = 'ブラウザ通知がブロックされています。代わりにアプリ内バナーでお知らせします。';
+            } else {
+                el.textContent = 'スイッチをオンにするか「テスト通知」を押すと、ブラウザ通知の許可を確認します。';
+            }
+        }
+
+        window.openNotifyModal = function() {
+            document.getElementById('notify-toggle-19').checked = notifySettings.h19;
+            document.getElementById('notify-toggle-21').checked = notifySettings.h21;
+            updateNotifyPermissionNote();
+            document.getElementById('notify-modal').classList.remove('hidden');
+        };
+
+        window.closeNotifyModal = function() {
+            document.getElementById('notify-modal').classList.add('hidden');
+        };
+
+        window.closeReminderBanner = function() {
+            document.getElementById('reminder-banner').classList.add('hidden');
+        };
+
+        window.updateNotifySetting = function() {
+            notifySettings.h19 = document.getElementById('notify-toggle-19').checked;
+            notifySettings.h21 = document.getElementById('notify-toggle-21').checked;
+            saveNotifySettings();
+            updateNotifyHeaderUI();
+            if ((notifySettings.h19 || notifySettings.h21) && 'Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().then(() => updateNotifyPermissionNote()).catch(() => {});
+            } else {
+                updateNotifyPermissionNote();
+            }
+        };
+
+        function triggerReminder(label, isTest = false) {
+            const pending = getTodayUnfinishedSummary();
+            if (!isTest && pending.length === 0) return;
+            const title = isTest
+                ? 'テスト通知：未完了課題のリマインダー'
+                : `${label}です！まだ終わっていない課題があります`;
+            const body = pending.length > 0
+                ? `今日の残り：${pending.slice(0, 3).join('・')}${pending.length > 3 ? ` ほか${pending.length - 3}件` : ''}`
+                : '今日はすべての課題が完了しています！お疲れさまでした🎉';
+
+            // アプリ内バナー表示
+            document.getElementById('reminder-banner-title').textContent = title;
+            document.getElementById('reminder-banner-body').textContent = body;
+            document.getElementById('reminder-banner').classList.remove('hidden');
+
+            // ブラウザ通知（許可されている場合）
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(title, { body });
+                } catch (e) {}
+            }
+        }
+
+        window.sendTestReminder = function() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission().then(() => {
+                    updateNotifyPermissionNote();
+                    triggerReminder('テスト', true);
+                }).catch(() => triggerReminder('テスト', true));
+            } else {
+                triggerReminder('テスト', true);
+            }
+        };
+
+        function checkScheduledReminders() {
+            const now = new Date();
+            const hour = now.getHours();
+            const dateKey = toDateKey(now);
+            const slots = [];
+            if (notifySettings.h19 && hour === 19) slots.push({ key: `${dateKey}_19`, label: '19:00' });
+            if (notifySettings.h21 && hour === 21) slots.push({ key: `${dateKey}_21`, label: '21:00' });
+            slots.forEach(slot => {
+                if (!notifySettings.lastSent[slot.key]) {
+                    notifySettings.lastSent[slot.key] = true;
+                    saveNotifySettings();
+                    triggerReminder(slot.label, false);
+                }
+            });
+        }
+
+        function savePace() {
+            try { localStorage.setItem(PACE_STORAGE_KEY, JSON.stringify(weekdayWeights)); } catch (e) {}
+        }
+
+        function loadPace() {
+            try {
+                const raw = localStorage.getItem(PACE_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length === 7) {
+                        weekdayWeights = parsed.map(v => typeof v === 'number' ? v : 1);
+                        return;
+                    }
+                }
+            } catch (e) {}
+            weekdayWeights = [...DEFAULT_PACE];
+        }
+
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(materials)); } catch (e) {}
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        materials = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {}
+            const sampleDate = getTodayDate();
+            sampleDate.setDate(sampleDate.getDate() + 10);
+            materials = [
+                {
+                    id: 'mat_sample_1',
+                    title: '英語ワーク',
+                    total: 40,
+                    done: 8,
+                    unit: 'ページ',
+                    deadline: toDateKey(sampleDate),
+                    dailyDone: {}
+                }
+            ];
+            saveState();
+        }
+
+        // 進捗を記録（＋ / −）
+        window.addProgress = function(id, delta) {
+            const mat = materials.find(m => m.id === id);
+            if (!mat) return;
+            const next = Math.max(0, Math.min(mat.total, mat.done + delta));
+            const actualDelta = next - mat.done;
+            mat.done = next;
+            if (actualDelta !== 0) {
+                const key = toDateKey(getTodayDate());
+                if (!mat.dailyDone) mat.dailyDone = {};
+                mat.dailyDone[key] = Math.max(0, (mat.dailyDone[key] || 0) + actualDelta);
+            }
+            saveState();
+            renderAll();
+            if (mat.done >= mat.total) {
+                showToast(`「${mat.title}」完了おめでとうございます！🎉`);
+            }
+        };
+
+        window.deleteMaterial = function(id) {
+            materials = materials.filter(m => m.id !== id);
+            saveState();
+            renderAll();
+            showToast('教材を削除しました');
+        };
+
+        // モーダル操作
+        window.openAddModal = function() {
+            const d = new Date();
+            d.setDate(d.getDate() + 7);
+            document.getElementById('mat-deadline').value = toDateKey(d);
+            document.getElementById('mat-title').value = '';
+            document.getElementById('mat-total').value = '30';
+            document.getElementById('mat-done').value = '0';
+            document.getElementById('mat-urgent').checked = false;
+            updateAddPreview();
+            document.getElementById('add-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('mat-title').focus(), 50);
+        };
+
+        window.closeAddModal = function() {
+            document.getElementById('add-modal').classList.add('hidden');
+        };
+
+        // 曜日ペース設定モーダル操作
+        window.openPaceModal = function() {
+            renderPaceSettings();
+            document.getElementById('pace-modal').classList.remove('hidden');
+        };
+
+        window.closePaceModal = function() {
+            document.getElementById('pace-modal').classList.add('hidden');
+        };
+
+        window.setWeekdayPace = function(dow, weight) {
+            weekdayWeights[dow] = weight;
+            savePace();
+            renderPaceSettings();
+            renderAll();
+        };
+
+        window.resetPaceDefaults = function() {
+            weekdayWeights = [...DEFAULT_PACE];
+            savePace();
+            renderPaceSettings();
+            renderAll();
+            showToast('曜日ペースを初期設定に戻しました');
+        };
+
+        function renderPaceSettings() {
+            const container = document.getElementById('pace-settings-list');
+            if (!container) return;
+            // 月〜日の順で表示
+            const order = [1, 2, 3, 4, 5, 6, 0];
+            container.innerHTML = order.map(dow => {
+                const current = weekdayWeights[dow];
+                const colorClass = dow === 0 ? 'text-rose-500' : dow === 6 ? 'text-sky-600' : 'text-ink-primary';
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-cream/70 border border-stone-200/60">
+                        <span class="text-sm font-bold w-10 text-center ${colorClass}">${WEEKDAY_NAMES[dow]}</span>
+                        <div class="flex-1 grid grid-cols-4 gap-1">
+                            ${PACE_OPTIONS.map(opt => `
+                                <button type="button" onclick="setWeekdayPace(${dow}, ${opt.value})"
+                                    class="py-1.5 rounded-xl text-[11px] font-bold transition-all ${current === opt.value
+                                        ? 'bg-sage-500 text-white shadow-sm'
+                                        : 'bg-white text-ink-secondary border border-stone-200/70 hover:bg-sage-50'}">
+                                    ${opt.label}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateAddPreview() {
+            const total = parseInt(document.getElementById('mat-total').value, 10) || 0;
+            const done = parseInt(document.getElementById('mat-done').value, 10) || 0;
+            const unit = document.getElementById('mat-unit').value;
+            const deadline = document.getElementById('mat-deadline').value;
+            const el = document.getElementById('add-preview');
+            if (!deadline || total <= 0) {
+                el.textContent = '量と期限を入力すると自動計算します。';
+                return;
+            }
+            const rem = Math.max(0, total - done);
+            const daysLeft = diffDaysFromToday(deadline);
+            if (daysLeft <= 0) {
+                el.textContent = '期限が過去の日付です。今日以降の日付を選んでください。';
+                return;
+            }
+            const perDay = rem > 0 ? Math.ceil(rem / daysLeft) : 0;
+            el.innerHTML = `残り <strong>${daysLeft}日間</strong> で <strong>${rem}${unit}</strong> → 1日あたり <strong>${perDay}${unit}</strong> のペースです。`;
+        }
+
+        // 描画処理
+        function renderAll() {
+            const today = getTodayDate();
+            const days = ['日', '月', '火', '水', '木', '金', '土'];
+            document.getElementById('header-date').textContent = `${today.getMonth() + 1}月${today.getDate()}日（${days[today.getDay()]}）`;
+
+            const activeMats = materials.filter(m => m.done < m.total);
+            document.getElementById('today-summary-badge').textContent = `${activeMats.length}件`;
+            document.getElementById('total-materials-count').textContent = `${materials.length}冊`;
+
+            // 今日のノルマ一覧
+            const todayQuotaEl = document.getElementById('today-quota-list');
+            if (activeMats.length === 0) {
+                todayQuotaEl.innerHTML = `<p class="text-xs text-ink-muted py-4 text-center bg-cream/50 rounded-2xl">今やることが残っている教材はありません。「＋ 教材を追加」から登録してみてください。</p>`;
+            } else {
+                todayQuotaEl.innerHTML = activeMats.map(mat => {
+                    const plan = calcPlan(mat);
+                    if (plan.deferToday) {
+                        return `
+                            <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-stone-50 border border-stone-200/60 opacity-85">
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-bold text-ink-secondary truncate">${escapeHtml(mat.title)}</p>
+                                    <p class="text-xs text-ink-muted mt-0.5">
+                                        急ぎ課題があるため<strong>今日はお休み</strong>（明日以降に再調整済み）
+                                    </p>
+                                </div>
+                                <span class="shrink-0 text-[10px] font-bold text-ink-muted bg-stone-200/70 px-2.5 py-1.5 rounded-xl">調整済み</span>
+                            </div>`;
+                    }
+                    return `
+                        <div class="flex items-center justify-between gap-3 p-3 rounded-2xl ${mat.urgent ? 'bg-amber-50/70 border-amber-200/80' : 'bg-cream/60 border-stone-200/60'} border">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5">
+                                    ${mat.urgent ? `<span class="text-[10px] font-bold bg-amber-500 text-white px-1.5 py-0.5 rounded-md shrink-0">急ぎ</span>` : ''}
+                                    <p class="text-sm font-bold text-ink-primary truncate">${escapeHtml(mat.title)}</p>
+                                </div>
+                                <p class="text-xs ${mat.urgent ? 'text-amber-800' : 'text-sage-700'} font-medium mt-0.5">
+                                    今日：<strong>${plan.perDay}${escapeHtml(mat.unit)}</strong>
+                                    <span class="text-ink-muted font-normal ml-1">（残り${plan.remaining}${escapeHtml(mat.unit)} / ${plan.isOverdue ? '期限切れ' : `あと${plan.daysLeft}日`}）</span>
+                                </p>
+                            </div>
+                            <button type="button" onclick="addProgress('${mat.id}', ${plan.perDay})" class="shrink-0 ${mat.urgent ? 'bg-amber-500 hover:bg-amber-600' : 'bg-sage-500 hover:bg-sage-600'} text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition-colors">
+                                完了！
+                            </button>
+                        </div>`;
+                }).join('');
+            }
+
+            // 教材一覧カード
+            const listEl = document.getElementById('materials-list');
+            if (materials.length === 0) {
+                listEl.innerHTML = `<div class="bg-surface rounded-3xl p-6 text-center text-xs text-ink-muted border border-stone-200/50">まだ教材が登録されていません。</div>`;
+                return;
+            }
+
+            listEl.innerHTML = materials.map(mat => {
+                const plan = calcPlan(mat);
+                const pct = mat.total > 0 ? Math.min(100, Math.round((mat.done / mat.total) * 100)) : 0;
+                const isDone = mat.done >= mat.total;
+                const [dy, dm, dd] = mat.deadline.split('-').map(Number);
+
+                return `
+                    <article class="card-enter bg-surface rounded-3xl p-5 shadow-[0_4px_20px_rgba(47,54,49,0.03)] border border-stone-200/50 space-y-3.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="text-base font-bold text-ink-primary break-words">${escapeHtml(mat.title)}</h3>
+                                    ${mat.urgent && !isDone
+                                        ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">急ぎ・優先</span>`
+                                        : ''
+                                    }
+                                    ${isDone
+                                        ? `<span class="text-[10px] font-bold bg-sage-100 text-sage-700 px-2 py-0.5 rounded-full">完了</span>`
+                                        : plan.isOverdue
+                                            ? `<span class="text-[10px] font-bold bg-rose-100 text-rose-600 px-2 py-0.5 rounded-full">期限過ぎ</span>`
+                                            : `<span class="text-[10px] font-bold bg-cream text-ink-secondary px-2 py-0.5 rounded-full border border-stone-200/70">あと${plan.daysLeft}日</span>`
+                                    }
+                                </div>
+                                <p class="text-[11px] text-ink-muted mt-1">期限：${dm}月${dd}日 ・ 進捗 ${mat.done} / ${mat.total}${escapeHtml(mat.unit)}（${pct}%）</p>
+                            </div>
+                            <button type="button" onclick="deleteMaterial('${mat.id}')" class="text-xs text-ink-muted hover:text-rose-500 p-1 rounded-lg" aria-label="削除">✕</button>
+                        </div>
+
+                        <!-- 進捗バー -->
+                        <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-sage-500 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                        </div>
+
+                        ${!isDone ? `
+                        <!-- 直近の自動スケジュール -->
+                        <div class="bg-cream/60 rounded-2xl p-3 border border-stone-200/50">
+                            <p class="text-[10px] font-bold text-ink-muted mb-2">これからの自動スケジュール（目安）</p>
+                            <div class="flex gap-1.5 overflow-x-auto pb-1">
+                                ${plan.schedule.map((s, idx) => `
+                                    <div class="shrink-0 min-w-[54px] text-center px-2 py-1.5 rounded-xl border ${idx === 0 ? 'bg-sage-500 text-white border-sage-500 font-bold' : s.amount === 0 ? 'bg-stone-100 text-ink-muted border-stone-200/60' : 'bg-white text-ink-secondary border-stone-200/70'}">
+                                        <div class="text-[10px] opacity-85">${s.label}（${s.dowLabel}）</div>
+                                        <div class="text-xs font-bold mt-0.5">${s.amount === 0 ? '休み' : `${s.amount}${escapeHtml(mat.unit)}`}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- クイック記録ボタン -->
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="addProgress('${mat.id}', -1)" class="px-3 py-2 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 text-ink-secondary">-1</button>
+                            <button type="button" onclick="addProgress('${mat.id}', 1)" class="flex-1 py-2 rounded-xl text-xs font-bold bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200/70">+1${escapeHtml(mat.unit)} 進めた</button>
+                            <button type="button" onclick="addProgress('${mat.id}', ${plan.perDay > 0 ? plan.perDay : 1})" class="flex-1 py-2 rounded-xl text-xs font-bold bg-sage-500 hover:bg-sage-600 text-white shadow-sm">${plan.perDay > 0 ? `今日分（+${plan.perDay}）` : '今日はお休み（+1）'}</button>
+                        </div>
+                        ` : `
+                        <p class="text-xs text-sage-700 font-medium bg-sage-50 rounded-2xl p-3 text-center">すべて終わりました！お疲れさまでした 🎉</p>
+                        `}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // イベント登録
+        ['mat-total', 'mat-done', 'mat-unit', 'mat-deadline'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateAddPreview);
+            document.getElementById(id).addEventListener('change', updateAddPreview);
+        });
+
+        document.getElementById('add-material-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const title = document.getElementById('mat-title').value.trim();
+            const total = parseInt(document.getElementById('mat-total').value, 10) || 1;
+            const done = Math.min(total, Math.max(0, parseInt(document.getElementById('mat-done').value, 10) || 0));
+            const unit = document.getElementById('mat-unit').value;
+            const deadline = document.getElementById('mat-deadline').value;
+            const urgent = document.getElementById('mat-urgent').checked;
+            if (!deadline || !title) return;
+
+            materials.unshift({
+                id: `mat_${Date.now()}`,
+                title, total, done, unit, deadline, urgent, dailyDone: {}
+            });
+            saveState();
+            renderAll();
+            closeAddModal();
+            showToast(urgent ? '急ぎ課題を追加し、他の課題を自動調整しました' : '自動スケジュールを作成しました');
+        });
+
+        document.getElementById('add-modal').addEventListener('click', e => {
+            if (e.target.id === 'add-modal') closeAddModal();
+        });
+        document.getElementById('pace-modal').addEventListener('click', e => {
+            if (e.target.id === 'pace-modal') closePaceModal();
+        });
+        document.getElementById('notify-modal').addEventListener('click', e => {
+            if (e.target.id === 'notify-modal') closeNotifyModal();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // 1ファイル完結のままPWAマニフェストを動的に登録
+            try {
+                const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%235C7A67'/%3E%3Cpath d='M56 62c0-6 5-11 11-11h26c6 0 11 5 11 11v76c-4-4-9-6-15-6H67c-6 0-11 5-11 11V62zm80 0c0-6-5-11-11-11h-21v87c4-4 9-6 15-6h6c6 0 11 5 11 11V62z' fill='%23F9F8F4'/%3E%3Ccircle cx='138' cy='138' r='26' fill='%23E2EBE5'/%3E%3Cpath d='M127 138l8 8 15-16' fill='none' stroke='%23394D40' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+                const manifest = {
+                    name: '自動スケジュール勉強管理アプリ',
+                    short_name: 'マイペース勉強',
+                    start_url: '.',
+                    display: 'standalone',
+                    background_color: '#F9F8F4',
+                    theme_color: '#5C7A67',
+                    icons: [
+                        { src: iconSvg, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                        { src: iconSvg, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const link = document.createElement('link');
+                link.rel = 'manifest';
+                link.href = manifestUrl;
+                document.head.appendChild(link);
+            } catch (e) {}
+
+            loadPace();
+            loadNotifySettings();
+            updateNotifyHeaderUI();
+            loadState();
+            renderAll();
+            checkScheduledReminders();
+            setInterval(checkScheduledReminders, 30000);
+        });
+    </script>
+</body>
+</html>
