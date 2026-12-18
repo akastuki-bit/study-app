@@ -74,6 +74,10 @@
                 <p id="header-date" class="text-xs text-ink-muted mt-0.5"></p>
             </div>
             <div class="flex items-center gap-2">
+                <button type="button" onclick="openThemeModal()" class="inline-flex items-center gap-1 bg-cream hover:bg-sage-50 text-ink-secondary border border-stone-200/80 text-xs font-bold px-2.5 py-2 rounded-2xl transition-colors" aria-label="見た目設定">
+                    <span id="header-app-icon">📖</span>
+                    <span class="hidden sm:inline">見た目</span>
+                </button>
                 <button type="button" onclick="openNotifyModal()" id="notify-header-btn" class="inline-flex items-center gap-1 bg-cream hover:bg-sage-50 text-ink-secondary border border-stone-200/80 text-xs font-bold px-2.5 py-2 rounded-2xl transition-colors" aria-label="通知設定">
                     <span id="notify-header-icon">🔔</span>
                     <span class="hidden sm:inline">通知</span>
@@ -101,6 +105,27 @@
                 <span id="today-summary-badge" class="text-xs font-bold text-sage-700 bg-sage-100 px-2.5 py-1 rounded-full">0件</span>
             </div>
             <div id="today-quota-list" class="mt-4 space-y-2.5"></div>
+        </section>
+
+        <!-- 間違えた問題の復習カード -->
+        <section class="bg-surface rounded-3xl p-5 shadow-[0_4px_20px_rgba(47,54,49,0.03)] border border-stone-200/50">
+            <div class="flex items-center justify-between mb-2">
+                <div>
+                    <h2 class="text-base font-bold text-ink-primary">間違えた問題の復習</h2>
+                    <p class="text-[11px] text-ink-muted mt-0.5">解き直して丸になったら、タップして消せます</p>
+                </div>
+                <span id="review-count-badge" class="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full">0件</span>
+            </div>
+            <form id="add-review-form" class="mt-3 flex flex-col sm:flex-row gap-2">
+                <select id="review-mat-select" class="bg-cream focus:bg-white text-xs px-3 py-2.5 rounded-xl border border-stone-200 focus:border-sage-500 focus:outline-none sm:max-w-[140px]">
+                    <option value="">教材（任意）</option>
+                </select>
+                <div class="flex gap-2 flex-1">
+                    <input type="text" id="review-note-input" required autocomplete="off" placeholder="例：p.12 問3、(2)" class="flex-1 bg-cream focus:bg-white text-sm px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-sage-500 focus:outline-none">
+                    <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shrink-0 transition-colors">登録</button>
+                </div>
+            </form>
+            <div id="review-list" class="mt-3 space-y-2"></div>
         </section>
 
         <!-- 登録中の課題・テキスト一覧 -->
@@ -172,13 +197,13 @@
     <div id="pace-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink-primary/35 backdrop-blur-[2px] p-0 sm:p-4">
         <div class="w-full sm:max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-stone-200/70 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between mb-2">
-                <h3 class="text-base font-bold text-ink-primary">曜日ごとのペース設定</h3>
+                <h3 id="pace-modal-title" class="text-base font-bold text-ink-primary">曜日ごとのペース設定</h3>
                 <button type="button" onclick="closePaceModal()" class="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-stone-100 rounded-xl" aria-label="閉じる">✕</button>
             </div>
-            <p class="text-xs text-ink-muted mb-4">土日は多め、部活やバイトがある曜日は少なめ（または休み）など、生活リズムに合わせて自動配分できます。</p>
+            <p id="pace-modal-desc" class="text-xs text-ink-muted mb-4">土日は多め、部活やバイトがある曜日は少なめ（または休み）など、生活リズムに合わせて自動配分できます。</p>
             <div id="pace-settings-list" class="space-y-2"></div>
             <div class="flex items-center gap-2 mt-5">
-                <button type="button" onclick="resetPaceDefaults()" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-ink-secondary bg-stone-100 hover:bg-stone-200 transition-colors">初期設定に戻す</button>
+                <button type="button" id="pace-reset-btn" onclick="resetPaceDefaults()" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-ink-secondary bg-stone-100 hover:bg-stone-200 transition-colors">初期設定に戻す</button>
                 <button type="button" onclick="closePaceModal()" class="flex-1 bg-sage-500 hover:bg-sage-600 text-white text-sm font-bold py-2.5 rounded-2xl shadow-sm transition-colors">完了</button>
             </div>
         </div>
@@ -216,6 +241,41 @@
         </div>
     </div>
 
+    <!-- アイコン・壁紙（見た目）設定モーダル -->
+    <div id="theme-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink-primary/35 backdrop-blur-[2px] p-0 sm:p-4">
+        <div class="w-full sm:max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-stone-200/70 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-base font-bold text-ink-primary">アイコン・壁紙の設定</h3>
+                <button type="button" onclick="closeThemeModal()" class="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-stone-100 rounded-xl" aria-label="閉じる">✕</button>
+            </div>
+            <p class="text-xs text-ink-muted mb-4">お気に入りのアイコンと背景（壁紙）を選んで、自分だけの勉強アプリにできます。</p>
+
+            <div class="space-y-4">
+                <div>
+                    <p class="text-xs font-bold text-ink-secondary mb-2">ヘッダーのアイコン</p>
+                    <div id="icon-picker-grid" class="grid grid-cols-6 gap-2"></div>
+                    <label class="mt-2 flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl border border-dashed border-sage-300 bg-sage-50/60 hover:bg-sage-100/70 text-sage-700 text-xs font-bold cursor-pointer transition-colors">
+                        <span>📷</span> スマホの写真からアイコンを選ぶ
+                        <input type="file" id="icon-file-input" accept="image/*" class="hidden" onchange="handleCustomImageUpload(event, 'icon')">
+                    </label>
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-ink-secondary mb-2">背景・壁紙</p>
+                    <div id="wallpaper-picker-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                    <label class="mt-2 flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl border border-dashed border-sage-300 bg-sage-50/60 hover:bg-sage-100/70 text-sage-700 text-xs font-bold cursor-pointer transition-colors">
+                        <span>🖼️</span> スマホの写真から壁紙を選ぶ
+                        <input type="file" id="wallpaper-file-input" accept="image/*" class="hidden" onchange="handleCustomImageUpload(event, 'wallpaper')">
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 mt-5">
+                <button type="button" onclick="resetThemeSettings()" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-ink-secondary bg-stone-100 hover:bg-stone-200 transition-colors">初期設定に戻す</button>
+                <button type="button" onclick="closeThemeModal()" class="flex-1 bg-sage-500 hover:bg-sage-600 text-white text-sm font-bold py-2.5 rounded-2xl shadow-sm transition-colors">完了</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 未完了課題リマインダーバナー（アプリ内通知） -->
     <div id="reminder-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md bg-amber-50 border border-amber-200 shadow-lg rounded-2xl p-3.5 toast-enter">
         <div class="flex items-start gap-2.5">
@@ -231,10 +291,37 @@
     <!-- トースト通知 -->
     <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-ink-primary text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap toast-enter"></div>
 
+    <!-- 1ヶ月お休み調整モーダル -->
+    <div id="skip-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink-primary/35 backdrop-blur-[2px] p-0 sm:p-4">
+        <div class="w-full sm:max-w-md bg-surface rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl border border-stone-200/70 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-2">
+                <h3 id="skip-modal-title" class="text-base font-bold text-ink-primary">お休み日を設定（1ヶ月先まで）</h3>
+                <button type="button" onclick="closeSkipModal()" class="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-stone-100 rounded-xl" aria-label="閉じる">✕</button>
+            </div>
+            <p class="text-xs text-ink-muted mb-4">タップした日を「休」にして、残りの課題量を他の日へ自動で再配分します。</p>
+            <div id="skip-modal-grid" class="grid grid-cols-5 sm:grid-cols-6 gap-1.5"></div>
+            <div class="flex items-center gap-2 mt-5">
+                <button type="button" onclick="clearAllSkipDates()" class="px-4 py-2.5 rounded-2xl text-xs font-bold text-ink-secondary bg-stone-100 hover:bg-stone-200 transition-colors">お休みを全解除</button>
+                <button type="button" onclick="closeSkipModal()" class="flex-1 bg-sage-500 hover:bg-sage-600 text-white text-sm font-bold py-2.5 rounded-2xl shadow-sm transition-colors">完了</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const STORAGE_KEY = 'mypace_study_planner_v1';
         const PACE_STORAGE_KEY = 'mypace_study_pace_v1';
         const NOTIFY_STORAGE_KEY = 'mypace_study_notify_v1';
+        const REVIEW_STORAGE_KEY = 'mypace_study_reviews_v1';
+        const THEME_STORAGE_KEY = 'mypace_study_theme_v1';
+        const ICON_OPTIONS = ['📖', '✏️', '🌸', '⭐️', '🐱', '☕️'];
+        const WALLPAPER_OPTIONS = [
+            { id: 'cream', label: 'クリーム', bg: '#F9F8F4', css: '#F9F8F4' },
+            { id: 'sage', label: 'ミント風', bg: '#EAF2EC', css: 'linear-gradient(135deg, #EEF5F0 0%, #DFECE3 100%)' },
+            { id: 'sky', label: 'そら色', bg: '#EAF3FA', css: 'linear-gradient(135deg, #F0F7FC 0%, #DFEBF6 100%)' },
+            { id: 'sakura', label: 'さくら', bg: '#FBF0F2', css: 'linear-gradient(135deg, #FDF4F6 0%, #F6E4E9 100%)' },
+            { id: 'sunset', label: 'ゆうやけ', bg: '#FDF3E7', css: 'linear-gradient(135deg, #FEF6EB 0%, #F9E5D0 100%)' },
+            { id: 'night', label: 'ラベンダー', bg: '#F1EFF8', css: 'linear-gradient(135deg, #F5F3FA 0%, #E7E2F4 100%)' }
+        ];
         const WEEKDAY_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
         const DEFAULT_PACE = [1.5, 1, 1, 1, 1, 1, 1.5]; // 日〜土（土日は多め）
         const PACE_OPTIONS = [
@@ -263,21 +350,31 @@
             // 急ぎタスクが今日あり、自分は通常課題かつ期限が明日以降なら今日は自動で軽く（お休み）する
             const deferToday = !mat.urgent && hasUrgentToday() && effectiveDays > 1 && remaining > 0;
 
+            // タスク個別の曜日ペースがあればそれを優先、なければ全体設定を使用
+            const weights = (Array.isArray(mat.weekdayWeights) && mat.weekdayWeights.length === 7)
+                ? mat.weekdayWeights
+                : weekdayWeights;
+
             // 今日から期限までの各日の重み（曜日ペース）を集計
             const start = getTodayDate();
             const dayInfos = [];
             let totalWeight = 0;
+            const skipDates = Array.isArray(mat.skipDates) ? mat.skipDates : [];
             for (let i = 0; i < effectiveDays; i++) {
                 const d = new Date(start);
                 d.setDate(start.getDate() + i);
+                const dateKey = toDateKey(d);
                 const dow = d.getDay();
-                const baseWeight = weekdayWeights[dow] ?? 1;
-                const weight = (i === 0 && deferToday) ? 0 : baseWeight;
+                const baseWeight = weights[dow] ?? 1;
+                const isSkipped = skipDates.includes(dateKey);
+                const weight = (i === 0 && deferToday) || isSkipped ? 0 : baseWeight;
                 dayInfos.push({
+                    dateKey,
                     label: i === 0 ? '今日' : i === 1 ? '明日' : `${d.getMonth() + 1}/${d.getDate()}`,
                     dowLabel: WEEKDAY_NAMES[dow],
                     weight,
-                    deferred: (i === 0 && deferToday)
+                    deferred: (i === 0 && deferToday),
+                    skipped: isSkipped
                 });
                 totalWeight += weight;
             }
@@ -346,8 +443,156 @@
 
         // アプリ状態
         let materials = [];
+        let reviews = [];
         let weekdayWeights = [...DEFAULT_PACE];
+        let editingPaceMatId = null; // nullのときは全体設定、文字列のときは該当教材の個別設定
+        let editingSkipMatId = null; // 1ヶ月お休みモーダルで編集中の教材ID
         let notifySettings = { h19: true, h21: true, lastSent: {} };
+        let themeSettings = { icon: '📖', wallpaper: 'cream', customIconData: '', customWallpaperData: '' };
+
+        function saveThemeSettings() {
+            try { localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(themeSettings)); } catch (e) {
+                showToast('画像が大きすぎるため保存できませんでした');
+            }
+        }
+
+        function loadThemeSettings() {
+            try {
+                const raw = localStorage.getItem(THEME_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        themeSettings = {
+                            icon: parsed.icon || '📖',
+                            wallpaper: parsed.wallpaper || 'cream',
+                            customIconData: parsed.customIconData || '',
+                            customWallpaperData: parsed.customWallpaperData || ''
+                        };
+                        return;
+                    }
+                }
+            } catch (e) {}
+            themeSettings = { icon: '📖', wallpaper: 'cream', customIconData: '', customWallpaperData: '' };
+        }
+
+        function applyThemeSettings() {
+            const iconEl = document.getElementById('header-app-icon');
+            if (iconEl) {
+                if (themeSettings.customIconData) {
+                    iconEl.innerHTML = `<img src="${themeSettings.customIconData}" alt="icon" class="w-5 h-5 rounded-full object-cover inline-block align-middle">`;
+                } else {
+                    iconEl.textContent = themeSettings.icon;
+                }
+            }
+
+            if (themeSettings.customWallpaperData) {
+                document.body.style.background = `url('${themeSettings.customWallpaperData}') center/cover no-repeat fixed`;
+            } else {
+                const wp = WALLPAPER_OPTIONS.find(w => w.id === themeSettings.wallpaper) || WALLPAPER_OPTIONS[0];
+                document.body.style.background = wp.css;
+                document.body.style.backgroundAttachment = 'fixed';
+            }
+        }
+
+        // スマホの写真をリサイズ・圧縮してDataURLに変換
+        window.handleCustomImageUpload = function(event, target) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxSize = target === 'icon' ? 160 : 960;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > h && w > maxSize) {
+                        h = Math.round((h * maxSize) / w);
+                        w = maxSize;
+                    } else if (h >= w && h > maxSize) {
+                        w = Math.round((w * maxSize) / h);
+                        h = maxSize;
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL('image/jpeg', target === 'icon' ? 0.8 : 0.72);
+                    if (target === 'icon') {
+                        themeSettings.customIconData = dataUrl;
+                    } else {
+                        themeSettings.customWallpaperData = dataUrl;
+                    }
+                    saveThemeSettings();
+                    applyThemeSettings();
+                    renderThemePickers();
+                    showToast(target === 'icon' ? '写真アイコンを設定しました' : '写真壁紙を設定しました');
+                    event.target.value = '';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        function renderThemePickers() {
+            const iconGrid = document.getElementById('icon-picker-grid');
+            const wpGrid = document.getElementById('wallpaper-picker-grid');
+            if (iconGrid) {
+                iconGrid.innerHTML = ICON_OPTIONS.map(ic => `
+                    <button type="button" onclick="selectAppIcon('${ic}')"
+                        class="text-2xl py-2.5 rounded-2xl border transition-all ${!themeSettings.customIconData && themeSettings.icon === ic
+                            ? 'bg-sage-100 border-sage-500 scale-105 shadow-sm'
+                            : 'bg-cream/60 border-stone-200/70 hover:bg-sage-50'}">
+                        ${ic}
+                    </button>
+                `).join('');
+            }
+            if (wpGrid) {
+                wpGrid.innerHTML = WALLPAPER_OPTIONS.map(wp => `
+                    <button type="button" onclick="selectWallpaper('${wp.id}')"
+                        class="flex items-center gap-2 p-2.5 rounded-2xl border transition-all ${!themeSettings.customWallpaperData && themeSettings.wallpaper === wp.id
+                            ? 'border-sage-500 ring-2 ring-sage-200 font-bold'
+                            : 'border-stone-200/70 hover:border-sage-300'}"
+                        style="background: ${wp.css};">
+                        <span class="w-4 h-4 rounded-full border border-black/10 shrink-0" style="background: ${wp.bg};"></span>
+                        <span class="text-xs text-ink-primary truncate">${wp.label}</span>
+                    </button>
+                `).join('');
+            }
+        }
+
+        window.openThemeModal = function() {
+            renderThemePickers();
+            document.getElementById('theme-modal').classList.remove('hidden');
+        };
+
+        window.closeThemeModal = function() {
+            document.getElementById('theme-modal').classList.add('hidden');
+        };
+
+        window.selectAppIcon = function(icon) {
+            themeSettings.icon = icon;
+            themeSettings.customIconData = '';
+            saveThemeSettings();
+            applyThemeSettings();
+            renderThemePickers();
+        };
+
+        window.selectWallpaper = function(wpId) {
+            themeSettings.wallpaper = wpId;
+            themeSettings.customWallpaperData = '';
+            saveThemeSettings();
+            applyThemeSettings();
+            renderThemePickers();
+        };
+
+        window.resetThemeSettings = function() {
+            themeSettings = { icon: '📖', wallpaper: 'cream', customIconData: '', customWallpaperData: '' };
+            saveThemeSettings();
+            applyThemeSettings();
+            renderThemePickers();
+            showToast('見た目を初期設定に戻しました');
+        };
 
         function saveNotifySettings() {
             try { localStorage.setItem(NOTIFY_STORAGE_KEY, JSON.stringify(notifySettings)); } catch (e) {}
@@ -503,6 +748,115 @@
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(materials)); } catch (e) {}
         }
 
+        function saveReviews() {
+            try { localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(reviews)); } catch (e) {}
+        }
+
+        function loadReviews() {
+            try {
+                const raw = localStorage.getItem(REVIEW_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        reviews = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {}
+            reviews = [];
+        }
+
+        // 復習問題を丸（クリア）にしてリストから消す
+        window.completeReview = function(id) {
+            reviews = reviews.filter(r => r.id !== id);
+            saveReviews();
+            renderReviews();
+            showToast('丸になりました！復習リストから消しました 🎉');
+        };
+
+        window.deleteReview = function(id) {
+            reviews = reviews.filter(r => r.id !== id);
+            saveReviews();
+            renderReviews();
+        };
+
+        function renderReviews() {
+            const badge = document.getElementById('review-count-badge');
+            const listEl = document.getElementById('review-list');
+            const selEl = document.getElementById('review-mat-select');
+            if (!badge || !listEl || !selEl) return;
+
+            const todayKey = toDateKey(getTodayDate());
+            // 復習日が今日以前のものを「今日復習」、未来のものを「復習待ち」に分ける
+            const dueReviews = reviews.filter(r => !r.reviewDate || r.reviewDate <= todayKey);
+            const upcomingReviews = reviews.filter(r => r.reviewDate && r.reviewDate > todayKey);
+
+            badge.textContent = `${dueReviews.length}件`;
+
+            // 教材選択肢を更新
+            const prevVal = selEl.value;
+            selEl.innerHTML = `<option value="">教材（任意）</option>` + materials.map(m =>
+                `<option value="${escapeHtml(m.title)}">${escapeHtml(m.title)}</option>`
+            ).join('');
+            if ([...selEl.options].some(o => o.value === prevVal)) {
+                selEl.value = prevVal;
+            }
+
+            if (reviews.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-ink-muted py-3 text-center bg-cream/50 rounded-2xl">復習する問題はありません。間違えた問題を登録すると3日後に出てきます！</p>`;
+                return;
+            }
+
+            let html = '';
+
+            if (dueReviews.length === 0) {
+                html += `<p class="text-xs text-ink-muted py-3 text-center bg-cream/50 rounded-2xl">今日復習する問題はありません 🎉</p>`;
+            } else {
+                html += dueReviews.map(r => `
+                    <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-amber-50/50 border border-amber-200/60">
+                        <div class="min-w-0 flex-1">
+                            ${r.materialTitle ? `<span class="inline-block text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded-md mb-1">${escapeHtml(r.materialTitle)}</span>` : ''}
+                            <p class="text-sm font-bold text-ink-primary break-words">${escapeHtml(r.note)}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="completeReview('${r.id}')" class="bg-sage-500 hover:bg-sage-600 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm transition-colors">
+                                ◯ できた！
+                            </button>
+                            <button type="button" onclick="deleteReview('${r.id}')" class="text-xs text-ink-muted hover:text-rose-500 p-1.5 rounded-lg" aria-label="削除">✕</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            if (upcomingReviews.length > 0) {
+                html += `
+                    <div class="pt-2 mt-2 border-t border-stone-200/60">
+                        <p class="text-[11px] font-bold text-ink-muted mb-1.5">復習待ち（${upcomingReviews.length}件）</p>
+                        <div class="space-y-1.5">
+                            ${upcomingReviews.map(r => {
+                                const days = diffDaysFromToday(r.reviewDate) - 1;
+                                const [, m, d] = r.reviewDate.split('-').map(Number);
+                                return `
+                                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-cream/60 border border-stone-200/50 text-xs">
+                                        <div class="min-w-0 flex-1 flex items-center gap-1.5">
+                                            ${r.materialTitle ? `<span class="text-[10px] text-ink-secondary bg-stone-200/70 px-1.5 py-0.5 rounded shrink-0">${escapeHtml(r.materialTitle)}</span>` : ''}
+                                            <span class="text-ink-secondary truncate">${escapeHtml(r.note)}</span>
+                                        </div>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <span class="text-[10px] font-bold text-ink-muted">${m}/${d}（あと${days}日）</span>
+                                            <button type="button" onclick="deleteReview('${r.id}')" class="text-[11px] text-ink-muted hover:text-rose-500 px-1" aria-label="削除">✕</button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            listEl.innerHTML = html;
+        }
+
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -534,18 +888,29 @@
         window.addProgress = function(id, delta) {
             const mat = materials.find(m => m.id === id);
             if (!mat) return;
-            const next = Math.max(0, Math.min(mat.total, mat.done + delta));
-            const actualDelta = next - mat.done;
-            mat.done = next;
-            if (actualDelta !== 0) {
-                const key = toDateKey(getTodayDate());
-                if (!mat.dailyDone) mat.dailyDone = {};
-                mat.dailyDone[key] = Math.max(0, (mat.dailyDone[key] || 0) + actualDelta);
-            }
+            const prevRemaining = Math.max(0, mat.total - mat.done);
+            const prevPlan = calcPlan(mat);
+            const prevTodayDone = (mat.dailyDone && mat.dailyDone[toDateKey(getTodayDate())]) || 0;
+
+            const nextDone = Math.max(0, Math.min(mat.total, mat.done + delta));
+            const actualDelta = nextDone - mat.done;
+            mat.done = nextDone;
+
+            // 今日の進捗を記録（予定より早く進めたか判定するため）
+            const todayKey = toDateKey(getTodayDate());
+            if (!mat.dailyDone || typeof mat.dailyDone !== 'object') mat.dailyDone = {};
+            mat.dailyDone[todayKey] = Math.max(0, prevTodayDone + actualDelta);
+
+            const nextPlan = calcPlan(mat);
             saveState();
             renderAll();
+
             if (mat.done >= mat.total) {
-                showToast(`「${mat.title}」完了おめでとうございます！🎉`);
+                showToast(`「${mat.title}」が完了しました！お疲れさまでした🎉`);
+            } else if (actualDelta > 0 && mat.dailyDone[todayKey] > prevPlan.perDay && prevPlan.perDay > 0) {
+                // 予定より早く進めた場合のフィードバック
+                const ahead = mat.dailyDone[todayKey] - prevPlan.perDay;
+                showToast(`予定より +${ahead}${mat.unit} 先取り！明日以降の量を再調整しました✨`);
             }
         };
 
@@ -556,11 +921,13 @@
             showToast('教材を削除しました');
         };
 
-        // モーダル操作
         window.openAddModal = function() {
-            const d = new Date();
-            d.setDate(d.getDate() + 7);
-            document.getElementById('mat-deadline').value = toDateKey(d);
+            const deadlineInput = document.getElementById('mat-deadline');
+            if (deadlineInput && !deadlineInput.value) {
+                const defaultDate = getTodayDate();
+                defaultDate.setDate(defaultDate.getDate() + 14);
+                deadlineInput.value = toDateKey(defaultDate);
+            }
             document.getElementById('mat-title').value = '';
             document.getElementById('mat-total').value = '30';
             document.getElementById('mat-done').value = '0';
@@ -574,38 +941,149 @@
             document.getElementById('add-modal').classList.add('hidden');
         };
 
-        // 曜日ペース設定モーダル操作
-        window.openPaceModal = function() {
+        // 特定の日だけ「お休み（予定あり）」を切り替えて自動再配分
+        window.toggleSkipDate = function(matId, dateKey) {
+            const mat = materials.find(m => m.id === matId);
+            if (!mat) return;
+            if (!Array.isArray(mat.skipDates)) mat.skipDates = [];
+            const idx = mat.skipDates.indexOf(dateKey);
+            const [, m, d] = dateKey.split('-').map(Number);
+            if (idx >= 0) {
+                mat.skipDates.splice(idx, 1);
+                showToast(`${m}/${d} のお休みを解除しました`);
+            } else {
+                mat.skipDates.push(dateKey);
+                showToast(`${m}/${d} をお休みにして他の日に再調整しました`);
+            }
+            saveState();
+            renderAll();
+            if (editingSkipMatId === matId) renderSkipModalGrid();
+        };
+
+        window.openSkipModal = function(matId) {
+            editingSkipMatId = matId;
+            const mat = materials.find(m => m.id === matId);
+            if (!mat) return;
+            document.getElementById('skip-modal-title').textContent = `「${mat.title}」のお休み日（1ヶ月先まで）`;
+            renderSkipModalGrid();
+            document.getElementById('skip-modal').classList.remove('hidden');
+        };
+
+        window.closeSkipModal = function() {
+            editingSkipMatId = null;
+            document.getElementById('skip-modal').classList.add('hidden');
+        };
+
+        window.clearAllSkipDates = function() {
+            const mat = materials.find(m => m.id === editingSkipMatId);
+            if (!mat) return;
+            mat.skipDates = [];
+            saveState();
+            renderAll();
+            renderSkipModalGrid();
+            showToast('お休み日をすべて解除しました');
+        };
+
+        function renderSkipModalGrid() {
+            const grid = document.getElementById('skip-modal-grid');
+            const mat = materials.find(m => m.id === editingSkipMatId);
+            if (!grid || !mat) return;
+            const skipDates = Array.isArray(mat.skipDates) ? mat.skipDates : [];
+            const start = getTodayDate();
+            let html = '';
+            for (let i = 0; i < 30; i++) {
+                const d = new Date(start);
+                d.setDate(start.getDate() + i);
+                const dateKey = toDateKey(d);
+                const dow = d.getDay();
+                const isSkipped = skipDates.includes(dateKey);
+                const isDeadline = mat.deadline === dateKey;
+                const label = i === 0 ? '今日' : `${d.getMonth() + 1}/${d.getDate()}`;
+                html += `
+                    <button type="button" onclick="toggleSkipDate('${mat.id}', '${dateKey}')"
+                        class="rounded-xl p-2 text-center border transition-all active:scale-95 ${isSkipped
+                            ? 'bg-rose-50 border-rose-300 text-rose-600'
+                            : isDeadline
+                                ? 'bg-amber-50 border-amber-300 text-amber-800'
+                                : 'bg-cream/60 border-stone-200/70 hover:border-sage-400 text-ink-primary'}">
+                        <p class="text-[10px] font-bold ${isSkipped ? 'text-rose-500' : dow === 0 ? 'text-rose-500' : dow === 6 ? 'text-sky-600' : 'text-ink-muted'}">${label}</p>
+                        <p class="text-[9px] text-ink-muted">${WEEKDAY_NAMES[dow]}</p>
+                        <p class="text-[10px] font-bold mt-0.5">${isSkipped ? '休' : isDeadline ? '期限' : '〇'}</p>
+                    </button>
+                `;
+            }
+            grid.innerHTML = html;
+        }
+
+        window.openPaceModal = function(matId = null) {
+            editingPaceMatId = matId;
+            const titleEl = document.getElementById('pace-modal-title');
+            const descEl = document.getElementById('pace-modal-desc');
+            const resetBtn = document.getElementById('pace-reset-btn');
+            if (matId) {
+                const mat = materials.find(m => m.id === matId);
+                titleEl.textContent = `「${mat ? mat.title : ''}」の曜日ペース`;
+                descEl.textContent = 'この教材だけの曜日ごとの量を設定できます。';
+                resetBtn.textContent = '全体設定に戻す';
+            } else {
+                titleEl.textContent = '曜日ごとのペース設定';
+                descEl.textContent = '土日は多め、部活やバイトがある曜日は少なめ（または休み）など、生活リズムに合わせて自動配分できます。';
+                resetBtn.textContent = '初期設定に戻す';
+            }
             renderPaceSettings();
             document.getElementById('pace-modal').classList.remove('hidden');
         };
 
         window.closePaceModal = function() {
+            editingPaceMatId = null;
             document.getElementById('pace-modal').classList.add('hidden');
         };
 
-        window.setWeekdayPace = function(dow, weight) {
-            weekdayWeights[dow] = weight;
-            savePace();
+        window.setWeekdayPace = function(dow, value) {
+            if (editingPaceMatId) {
+                const mat = materials.find(m => m.id === editingPaceMatId);
+                if (!mat) return;
+                if (!Array.isArray(mat.weekdayWeights) || mat.weekdayWeights.length !== 7) {
+                    mat.weekdayWeights = [...weekdayWeights];
+                }
+                mat.weekdayWeights[dow] = value;
+                saveState();
+            } else {
+                weekdayWeights[dow] = value;
+                savePace();
+            }
             renderPaceSettings();
             renderAll();
         };
 
         window.resetPaceDefaults = function() {
-            weekdayWeights = [...DEFAULT_PACE];
-            savePace();
+            if (editingPaceMatId) {
+                const mat = materials.find(m => m.id === editingPaceMatId);
+                if (!mat) return;
+                delete mat.weekdayWeights;
+                saveState();
+                showToast('全体の曜日ペースに戻しました');
+            } else {
+                weekdayWeights = [...DEFAULT_PACE];
+                savePace();
+                showToast('曜日ペースを初期設定に戻しました');
+            }
             renderPaceSettings();
             renderAll();
-            showToast('曜日ペースを初期設定に戻しました');
         };
 
         function renderPaceSettings() {
             const container = document.getElementById('pace-settings-list');
             if (!container) return;
+            const mat = editingPaceMatId ? materials.find(m => m.id === editingPaceMatId) : null;
+            const activeWeights = (mat && Array.isArray(mat.weekdayWeights) && mat.weekdayWeights.length === 7)
+                ? mat.weekdayWeights
+                : weekdayWeights;
+
             // 月〜日の順で表示
             const order = [1, 2, 3, 4, 5, 6, 0];
             container.innerHTML = order.map(dow => {
-                const current = weekdayWeights[dow];
+                const current = activeWeights[dow];
                 const colorClass = dow === 0 ? 'text-rose-500' : dow === 6 ? 'text-sky-600' : 'text-ink-primary';
                 return `
                     <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-cream/70 border border-stone-200/60">
@@ -654,7 +1132,7 @@
             const activeMats = materials.filter(m => m.done < m.total);
             document.getElementById('today-summary-badge').textContent = `${activeMats.length}件`;
             document.getElementById('total-materials-count').textContent = `${materials.length}冊`;
-
+            renderReviews();
             // 今日のノルマ一覧
             const todayQuotaEl = document.getElementById('today-quota-list');
             if (activeMats.length === 0) {
@@ -712,6 +1190,17 @@
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <h3 class="text-base font-bold text-ink-primary break-words">${escapeHtml(mat.title)}</h3>
+                                    ${Array.isArray(mat.weekdayWeights) && mat.weekdayWeights.length === 7
+                                        ? `<span class="text-[10px] font-bold bg-sage-50 text-sage-700 border border-sage-200/70 px-2 py-0.5 rounded-full">個別ペース</span>`
+                                        : ''
+                                    }
+                                    ${(() => {
+                                        const todayKey = toDateKey(getTodayDate());
+                                        const doneToday = (mat.dailyDone && mat.dailyDone[todayKey]) || 0;
+                                        return (!isDone && doneToday > 0 && doneToday >= plan.perDay)
+                                            ? `<span class="text-[10px] font-bold bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full">先取り・調整済</span>`
+                                            : '';
+                                    })()}
                                     ${mat.urgent && !isDone
                                         ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">急ぎ・優先</span>`
                                         : ''
@@ -725,34 +1214,47 @@
                                 </div>
                                 <p class="text-[11px] text-ink-muted mt-1">期限：${dm}月${dd}日 ・ 進捗 ${mat.done} / ${mat.total}${escapeHtml(mat.unit)}（${pct}%）</p>
                             </div>
-                            <button type="button" onclick="deleteMaterial('${mat.id}')" class="text-xs text-ink-muted hover:text-rose-500 p-1 rounded-lg" aria-label="削除">✕</button>
-                        </div>
-
-                        <!-- 進捗バー -->
-                        <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
-                            <div class="h-full bg-sage-500 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-                        </div>
-
-                        ${!isDone ? `
-                        <!-- 直近の自動スケジュール -->
-                        <div class="bg-cream/60 rounded-2xl p-3 border border-stone-200/50">
-                            <p class="text-[10px] font-bold text-ink-muted mb-2">これからの自動スケジュール（目安）</p>
-                            <div class="flex gap-1.5 overflow-x-auto pb-1">
-                                ${plan.schedule.map((s, idx) => `
-                                    <div class="shrink-0 min-w-[54px] text-center px-2 py-1.5 rounded-xl border ${idx === 0 ? 'bg-sage-500 text-white border-sage-500 font-bold' : s.amount === 0 ? 'bg-stone-100 text-ink-muted border-stone-200/60' : 'bg-white text-ink-secondary border-stone-200/70'}">
-                                        <div class="text-[10px] opacity-85">${s.label}（${s.dowLabel}）</div>
-                                        <div class="text-xs font-bold mt-0.5">${s.amount === 0 ? '休み' : `${s.amount}${escapeHtml(mat.unit)}`}</div>
-                                    </div>
-                                `).join('')}
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="openPaceModal('${mat.id}')" class="text-[10px] font-bold text-sage-700 bg-sage-50 hover:bg-sage-100 border border-sage-200/70 px-2 py-1 rounded-lg transition-colors">曜日ペース</button>
+                                <button type="button" onclick="deleteMaterial('${mat.id}')" class="text-xs text-ink-muted hover:text-rose-500 p-1 rounded-lg" aria-label="削除">✕</button>
                             </div>
                         </div>
 
                         <!-- クイック記録ボタン -->
+                        ${!isDone ? `
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="addProgress('${mat.id}', -1)" class="px-3 py-2 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 text-ink-secondary">-1</button>
                             <button type="button" onclick="addProgress('${mat.id}', 1)" class="flex-1 py-2 rounded-xl text-xs font-bold bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200/70">+1${escapeHtml(mat.unit)} 進めた</button>
                             <button type="button" onclick="addProgress('${mat.id}', ${plan.perDay > 0 ? plan.perDay : 1})" class="flex-1 py-2 rounded-xl text-xs font-bold bg-sage-500 hover:bg-sage-600 text-white shadow-sm">${plan.perDay > 0 ? `今日分（+${plan.perDay}）` : '今日はお休み（+1）'}</button>
                         </div>
+                        ${plan.schedule && plan.schedule.length > 0 ? `
+                        <div class="pt-3 border-t border-stone-200/60">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <p class="text-[11px] font-bold text-ink-muted">直近1週間の予定 <span class="font-normal">（タップでお休み切替）</span></p>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] font-bold text-sage-700 bg-sage-50 px-2 py-0.5 rounded-full">計 ${plan.schedule.reduce((sum, d) => sum + d.amount, 0)}${escapeHtml(mat.unit)}</span>
+                                    <button type="button" onclick="openSkipModal('${mat.id}')" class="text-[10px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 px-2 py-0.5 rounded-full transition-colors">1ヶ月先まで</button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1">
+                                ${plan.schedule.map((d, idx) => `
+                                    <button type="button" onclick="toggleSkipDate('${mat.id}', '${d.dateKey}')"
+                                        class="rounded-xl p-1.5 text-center border transition-all active:scale-95 ${d.skipped
+                                            ? 'bg-rose-50 border-rose-200 text-rose-500'
+                                            : idx === 0
+                                                ? 'bg-sage-50 border-sage-300/80'
+                                                : d.amount === 0
+                                                    ? 'bg-stone-50 border-stone-200/50 opacity-70'
+                                                    : 'bg-cream/60 border-stone-200/60 hover:border-sage-300'}"
+                                        aria-label="${d.label}のお休みを切り替え">
+                                        <p class="text-[9px] font-bold ${d.skipped ? 'text-rose-500' : d.dowLabel === '日' ? 'text-rose-500' : d.dowLabel === '土' ? 'text-sky-600' : 'text-ink-muted'} truncate">${d.label}</p>
+                                        <p class="text-[9px] ${d.skipped ? 'text-rose-400' : 'text-ink-muted'} leading-tight">${d.dowLabel}</p>
+                                        <p class="text-[11px] font-bold mt-0.5 ${d.skipped ? 'text-rose-500' : d.amount > 0 ? (idx === 0 ? 'text-sage-700' : 'text-ink-primary') : 'text-ink-muted'}">${d.skipped ? '休' : d.amount > 0 ? d.amount : '休'}</p>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
                         ` : `
                         <p class="text-xs text-sage-700 font-medium bg-sage-50 rounded-2xl p-3 text-center">すべて終わりました！お疲れさまでした 🎉</p>
                         `}
@@ -787,8 +1289,27 @@
             showToast(urgent ? '急ぎ課題を追加し、他の課題を自動調整しました' : '自動スケジュールを作成しました');
         });
 
-        document.getElementById('add-modal').addEventListener('click', e => {
-            if (e.target.id === 'add-modal') closeAddModal();
+        document.getElementById('add-review-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const matSel = document.getElementById('review-mat-select');
+            const noteInp = document.getElementById('review-note-input');
+            const note = noteInp.value.trim();
+            if (!note) return;
+
+            const reviewDateObj = getTodayDate();
+            reviewDateObj.setDate(reviewDateObj.getDate() + 3);
+            const reviewDate = toDateKey(reviewDateObj);
+
+            reviews.unshift({
+                id: `rev_${Date.now()}`,
+                materialTitle: matSel.value,
+                note,
+                reviewDate
+            });
+            saveReviews();
+            noteInp.value = '';
+            renderReviews();
+            showToast('復習リストに追加しました（3日後に表示されます）');
         });
         document.getElementById('pace-modal').addEventListener('click', e => {
             if (e.target.id === 'pace-modal') closePaceModal();
@@ -796,38 +1317,28 @@
         document.getElementById('notify-modal').addEventListener('click', e => {
             if (e.target.id === 'notify-modal') closeNotifyModal();
         });
+        document.getElementById('theme-modal').addEventListener('click', e => {
+            if (e.target.id === 'theme-modal') closeThemeModal();
+        });
+        document.getElementById('skip-modal').addEventListener('click', e => {
+            if (e.target.id === 'skip-modal') closeSkipModal();
+        });
+        document.getElementById('add-modal').addEventListener('click', e => {
+            if (e.target.id === 'add-modal') closeAddModal();
+        });
 
+        // 初期読み込みと描画
         window.addEventListener('DOMContentLoaded', () => {
-            // 1ファイル完結のままPWAマニフェストを動的に登録
-            try {
-                const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%235C7A67'/%3E%3Cpath d='M56 62c0-6 5-11 11-11h26c6 0 11 5 11 11v76c-4-4-9-6-15-6H67c-6 0-11 5-11 11V62zm80 0c0-6-5-11-11-11h-21v87c4-4 9-6 15-6h6c6 0 11 5 11 11V62z' fill='%23F9F8F4'/%3E%3Ccircle cx='138' cy='138' r='26' fill='%23E2EBE5'/%3E%3Cpath d='M127 138l8 8 15-16' fill='none' stroke='%23394D40' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
-                const manifest = {
-                    name: '自動スケジュール勉強管理アプリ',
-                    short_name: 'マイペース勉強',
-                    start_url: '.',
-                    display: 'standalone',
-                    background_color: '#F9F8F4',
-                    theme_color: '#5C7A67',
-                    icons: [
-                        { src: iconSvg, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-                        { src: iconSvg, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-                    ]
-                };
-                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                const manifestUrl = URL.createObjectURL(manifestBlob);
-                const link = document.createElement('link');
-                link.rel = 'manifest';
-                link.href = manifestUrl;
-                document.head.appendChild(link);
-            } catch (e) {}
-
+            loadThemeSettings();
+            applyThemeSettings();
             loadPace();
             loadNotifySettings();
             updateNotifyHeaderUI();
+            loadReviews();
             loadState();
             renderAll();
             checkScheduledReminders();
-            setInterval(checkScheduledReminders, 30000);
+            setInterval(checkScheduledReminders, 60 * 1000);
         });
     </script>
 </body>
