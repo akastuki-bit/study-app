@@ -1130,15 +1130,27 @@
             document.getElementById('header-date').textContent = `${today.getMonth() + 1}月${today.getDate()}日（${days[today.getDay()]}）`;
 
             const activeMats = materials.filter(m => m.done < m.total);
-            document.getElementById('today-summary-badge').textContent = `${activeMats.length}件`;
+            const todayKey = toDateKey(today);
+            // 今日やる分が残っている教材だけを抽出（今日分が終わった教材は「今日のノルマ」から消す）
+            const pendingTodayMats = activeMats.filter(mat => {
+                const plan = calcPlan(mat);
+                const doneToday = (mat.dailyDone && mat.dailyDone[todayKey]) || 0;
+                if (plan.deferToday) return true; // 急ぎ調整でお休みの案内は表示
+                if (plan.perDay <= 0) return false;
+                return doneToday < plan.perDay;
+            });
+
+            document.getElementById('today-summary-badge').textContent = `${pendingTodayMats.filter(m => !calcPlan(m).deferToday).length}件`;
             document.getElementById('total-materials-count').textContent = `${materials.length}冊`;
             renderReviews();
             // 今日のノルマ一覧
             const todayQuotaEl = document.getElementById('today-quota-list');
             if (activeMats.length === 0) {
                 todayQuotaEl.innerHTML = `<p class="text-xs text-ink-muted py-4 text-center bg-cream/50 rounded-2xl">今やることが残っている教材はありません。「＋ 教材を追加」から登録してみてください。</p>`;
+            } else if (pendingTodayMats.length === 0) {
+                todayQuotaEl.innerHTML = `<p class="text-xs text-sage-700 font-bold py-4 text-center bg-sage-50 border border-sage-200/70 rounded-2xl">今日のノルマはすべて終わりました！お疲れさまでした 🎉</p>`;
             } else {
-                todayQuotaEl.innerHTML = activeMats.map(mat => {
+                todayQuotaEl.innerHTML = pendingTodayMats.map(mat => {
                     const plan = calcPlan(mat);
                     if (plan.deferToday) {
                         return `
